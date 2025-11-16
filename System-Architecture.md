@@ -24,15 +24,15 @@ The following diagram illustrates the high-level system architecture:
 ╔══════════════════════════════════════════════════════════════════╗
 ║                             Frontend                             ║
 ║   Blade Templates · TailwindCSS · Bootstrap · Vite (HMR/Build)   ║
-╚═══════════════════════════════════════╦══════════════════════════╝
-                                        │  HTTP Request
-                                        ▼
+╚═════════════════════════════════╦════════════════════════════════╝
+                                  │  HTTP Request
+                                  ▼
 ╔══════════════════════════════════════════════════════════════════╗
 ║                           Laravel Backend                        ║
 ║    Controllers → Services Layer → Models (Eloquent ORM)          ║
-╚═══════════════════════════════════════╦══════════════════════════╝
-                                        │  SQL Queries
-                                        ▼
+╚═════════════════════════════════╦════════════════════════════════╝
+                                  │  SQL Queries
+                                  ▼
 ╔══════════════════════════════════════════════════════════════════╗
 ║                             MySQL 8 DB                           ║
 ║        Tables: users · idle_items · negotiations · orders …      ║
