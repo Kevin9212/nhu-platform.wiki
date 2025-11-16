@@ -1,156 +1,172 @@
-```yaml
-system_architecture:
-  title_zh: "系統架構說明"
-  title_en: "System Architecture Overview"
-  description_zh: >
-    本文件提供「NHU 二手交易平台」的完整系統架構，包括系統概觀、
-    前後端運作流程、資料庫架構、即時通訊與安全性設計。
-  description_en: >
-    This document provides the complete architecture of the NHU Second-hand
-    Trading Platform, including system overview, backend and frontend workflow,
-    database design, real-time communication, and security considerations.
+# 系統架構說明（System Architecture）
 
-  system_overview:
-    backend:
-      framework: "Laravel 12 (PHP 8.2+)"
-      description_zh: "負責業務邏輯、資料處理、API 與驗證"
-      description_en: "Handles business logic, data processing, APIs, and authentication"
+本文件說明「NHU 二手交易平台」之整體系統架構，包括前後端運作方式、資料庫設計、即時通訊技術、系統模組構成與安全性機制。  
+This document describes the overall system architecture of the NHU Second-hand Trading Platform, including frontend–backend workflow, database design, real-time communication technology, module structure, and security mechanisms.
 
-    frontend:
-      stack:
-        - Blade Templates
-        - TailwindCSS
-        - Bootstrap
-        - Vite
-      description_zh: "提供頁面渲染與使用者操作介面"
-      description_en: "Provides UI rendering and user interaction"
+---
 
-    database:
-      engine: "MySQL 8 (InnoDB, utf8mb4)"
-      description_zh: "儲存使用者、商品、議價、訂單、聊天等資料"
-      description_en: "Stores users, items, negotiations, chats, orders, etc."
+## 1. 系統概觀（System Overview）
 
-    realtime:
-      engine: "Laravel Reverb (WebSocket)"
-      features:
-        - Chat
-        - Negotiation Updates
-        - Notifications
-      description_zh: "負責即時溝通與通知推播"
-      description_en: "Handles real-time communication and notification push"
+本系統以 Laravel 12 為後端框架，前端採用 Blade + TailwindCSS + Bootstrap，並以 Vite 建置資源。資料庫使用 MySQL（InnoDB），所有資料存取均透過 Laravel Eloquent ORM。  
+The system uses Laravel 12 as the backend framework, Blade + TailwindCSS + Bootstrap for the frontend, and Vite for asset compilation. MySQL (InnoDB) serves as the primary database, accessed through Laravel Eloquent ORM.
 
-  high_level_diagram:
-    ascii_diagram: |
-      ┌──────────────────────────────────────────────────────────┐
-      │                        Frontend                          │
-      │  Blade / TailwindCSS / Bootstrap / Vite                  │
-      └───────────────────────────┬──────────────────────────────┘
-                                  │ HTTP Request
-                                  ▼
-      ┌──────────────────────────────────────────────────────────┐
-      │                       Laravel Backend                     │
-      │  Controllers → Services → Models (Eloquent ORM)          │
-      └───────────────────────────┬──────────────────────────────┘
-                                  │ SQL Queries
-                                  ▼
-      ┌──────────────────────────────────────────────────────────┐
-      │                         MySQL 8 DB                        │
-      │   users / idle_items / negotiations / orders / ...        │
-      └──────────────────────────────────────────────────────────┘
+此外，系統使用 Laravel Reverb（WebSocket）以提供即時聊天與通知推播功能。  
+The system also uses Laravel Reverb (WebSocket) to support real-time chat and push notifications.
 
-      ┌──────────────────────────────────────────────────────────┐
-      │                        Reverb Server                      │
-      │   Real-time Chat / Negotiation Updates / Notifications    │
-      └──────────────────────────────────────────────────────────┘
+---
 
-  backend_architecture:
-    controllers:
-      description_zh: "控制器負責請求處理、驗證與商業邏輯的分發。"
-      description_en: "Controllers handle request processing, validation, and business logic routing."
-      list:
-        - IdleItemController
-        - SearchController
-        - MemberController
-        - FavoriteController
-        - ConversationController
-        - NegotiationController
-        - OrderController
-        - RatingController
-        - NotificationController
+## 2. 系統高階架構（High-Level Architecture）
 
-    models:
-      description_zh: "Models 以 Eloquent ORM 與資料庫互動並定義關聯。"
-      description_en: "Models interact with the database and define relationships."
-      relations_ascii: |
-        User 1 ─ N IdleItem
-        IdleItem 1 ─ N ProductImage
-        User N ─ N IdleItem (Favorites)
-        IdleItem 1 ─ N Negotiation
-        Negotiation 1 ─ N Message
-        Negotiation 1 ─ 1 Order
-        Order 1 ─ 1 Rating
+以下展示本系統之高階架構流程圖：  
+The following diagram illustrates the high-level system architecture:
 
-  frontend_architecture:
-    templates:
-      - "home.blade.php"
-      - "search/index.blade.php"
-      - "item/show.blade.php"
-      - "member/*"
-      - "chat/*"
-      - "negotiation/*"
-    css_js_pipeline:
-      - "TailwindCSS"
-      - "Bootstrap"
-      - "Vite build pipeline"
+```plaintext
+╔══════════════════════════════════════════════════════════════════╗
+║                             Frontend                             ║
+║   Blade Templates · TailwindCSS · Bootstrap · Vite (HMR/Build)   ║
+╚═══════════════════════════════════════╦══════════════════════════╝
+                                        │  HTTP Request
+                                        ▼
+╔══════════════════════════════════════════════════════════════════╗
+║                           Laravel Backend                        ║
+║    Controllers → Services Layer → Models (Eloquent ORM)          ║
+╚═══════════════════════════════════════╦══════════════════════════╝
+                                        │  SQL Queries
+                                        ▼
+╔══════════════════════════════════════════════════════════════════╗
+║                             MySQL 8 DB                           ║
+║        Tables: users · idle_items · negotiations · orders …      ║
+╚══════════════════════════════════════════════════════════════════╝
 
-  database_architecture:
-    engine: "MySQL 8"
-    core_tables:
-      - users
-      - idle_items
-      - product_images
-    interaction_tables:
-      - favorites
-      - negotiations
-      - messages
-    transaction_tables:
-      - orders
-      - ratings
-    system_tables:
-      - notifications
-      - password_reset_tokens
-      - failed_jobs
 
-  realtime_architecture:
-    engine: "Laravel Reverb"
-    flow_ascii: |
-      User A → Browser
-         ↓ WebSocket Connection
-      Reverb Server
-         ↓ Broadcast Message
-      User B Browser → UI Update
-
-  security_architecture:
-    features:
-      - CSRF Protection
-      - Session-based Auth
-      - bcrypt Password Hashing
-      - Validation Middleware
-      - Eloquent Prevents SQL Injection
-      - Storage Permission Control
-
-  deployment:
-    commands:
-      - "composer install"
-      - "npm install"
-      - "npm run build"
-      - "php artisan migrate --seed"
-      - "php artisan storage:link"
-      - "php artisan reverb:start"
-
-  summary_zh: >
-    本系統整合前端、後端、資料庫與即時通訊，形成可維護、可擴充的校園二手交易平台。
-  summary_en: >
-    This system integrates frontend, backend, database, and real-time
-    communication into a maintainable and scalable marketplace platform.
+╔══════════════════════════════════════════════════════════════════╗
+║                           Reverb Server                          ║
+║      WebSocket: Real-time Chat · Negotiation Updates · Alerts    ║
+╚══════════════════════════════════════════════════════════════════╝
 ```
+
+
+
+## 3. 後端架構（Backend Architecture）
+
+### 3.1 控制器層（Controllers）
+
+控制器負責接收請求、驗證資料、調用 Model 或 Service，並回傳 View 或 JSON。  
+Controllers handle incoming requests, validate input, invoke models or services, and return views or JSON responses.
+
+主要控制器如下：  
+Key controllers include:
+
+- **IdleItemController** — 商品刊登、修改、刪除、顯示  
+- **SearchController** — 搜尋、分類、排序  
+- **MemberController** — 會員中心、個人資料  
+- **FavoriteController** — 收藏新增/移除  
+- **ConversationController** — 聊天室（Reverb）  
+- **NegotiationController** — 議價流程  
+- **OrderController** — 訂單建立、查詢  
+- **RatingController** — 評價系統  
+- **NotificationController** — 通知中心  
+
+---
+
+### 3.2 資料模型層（Models）
+
+Models 負責資料存取與關聯定義。  
+Models manage data retrieval and define relationships.
+
+本系統主要關聯如下：  
+Common relationships:
+User 1 ─ N IdleItem
+IdleItem 1 ─ N ProductImage
+User N ─ N IdleItem (Favorites)
+IdleItem 1 ─ N Negotiation
+Negotiation 1 ─ N Message
+Negotiation 1 ─ 1 Order
+Order 1 ─ 1 Rating
+
+
+---
+
+## 4. 前端架構（Frontend Architecture）
+
+前端以 Blade 模板為核心，配合 TailwindCSS 與 Bootstrap 實作 UI 與互動設計。  
+The frontend uses Blade as the primary template engine, paired with TailwindCSS and Bootstrap for layout and UI components.
+
+主要頁面：  
+Key pages:
+
+- `home.blade.php` — 首頁  
+- `search/index.blade.php` — 搜尋頁  
+- `item/show.blade.php` — 商品詳情  
+- `member/*` — 會員中心頁面  
+- `chat/*` — 聊天室頁面  
+- `negotiation/*` — 議價頁  
+
+Vite 用於 JS/CSS 編譯與 Hot Reload 提升開發效率。  
+Vite handles JS/CSS bundling and improves development performance through hot module replacement.
+
+---
+
+## 5. 資料庫架構（Database Architecture）
+
+本系統使用 MySQL 8（InnoDB, utf8mb4）。  
+資料表共分為四大類：  
+The system uses MySQL 8 (InnoDB, utf8mb4).  
+Tables are categorized into four groups:
+
+### (1) 核心資料表（Core Tables）
+- users  
+- idle_items  
+- product_images  
+
+### (2) 使用者互動表（Interaction Tables）
+- favorites  
+- negotiations  
+- messages  
+
+### (3) 交易流程表（Transaction Tables）
+- orders  
+- ratings  
+
+### (4) 系統管理表（System Tables）
+- notifications  
+- password_reset_tokens  
+- failed_jobs  
+
+---
+
+## 6. 即時通訊架構（Real-Time Communication）
+
+即時功能由 Laravel Reverb 提供 WebSocket 支援：  
+Real-time features are supported using Laravel Reverb:
+
+- 即時聊天（Real-time chat）  
+- 議價狀態同步（Negotiation updates）  
+- 訂單通知（Order notifications）  
+- 系統通知（System notifications）  
+
+即時訊息流程如下：  
+Flow:
+User A → WebSocket → Reverb Server → Broadcast → User B 接收並更新 UI
+
+---
+
+## 7. 安全性架構（Security Architecture）
+
+本系統採用多層安全機制：  
+The system enforces several security layers:
+
+- CSRF Token 保護  
+- 密碼 bcrypt 雜湊  
+- 中介層（auth, verified）保護路由  
+- Eloquent ORM 防止 SQL Injection  
+- Storage / uploads 資料夾權限控管  
+
+---
+
+## 8. 結語（Conclusion）
+
+本系統整合前端、後端、資料庫、即時通訊與安全性機制，提供一個可維護、可擴充的校園二手交易平台。  
+The system integrates frontend, backend, database, real-time communication, and security mechanisms to form a maintainable and scalable campus marketplace platform.
+
+
